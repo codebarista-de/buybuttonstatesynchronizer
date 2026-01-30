@@ -93,7 +93,7 @@ export default class BuyButtonStateSynchronizer extends Plugin {
     }
     this.isDisabled = this.isBuyButtonDisabled();
     this.buyButtonObserver = new MutationObserver(
-      this.buyButtonNodeChanged.bind(this)
+      this.buyButtonNodeChanged.bind(this),
     );
     this.startObservingBuyButtonAttributeChanges();
     // We have to make sure that our initialization function
@@ -114,10 +114,24 @@ export default class BuyButtonStateSynchronizer extends Plugin {
     // Prevent form submit by pressing enter if buy button is disabled
     const buyForm = document.getElementById("productDetailPageBuyProductForm");
     buyForm.addEventListener("keydown", (event) => {
-      if (event.code == "Enter" || event.code == "NumpadEnter") {
+      if (
+        event.code == "Enter" ||
+        event.code == "NumpadEnter" ||
+        event.key === "Enter"
+      ) {
+        // Prevent accidential form submission on iOS
+        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+        if (isIOS) {
+          event.preventDefault();
+          const activeElement = document.activeElement;
+          if (activeElement) {
+            activeElement.blur();
+          }
+          return false;
+        }
         return this.onBuyButtonClicked(event);
       }
-    })
+    });
   }
 
   buyButtonNodeChanged() {
@@ -174,8 +188,8 @@ export default class BuyButtonStateSynchronizer extends Plugin {
       // Preserve the cancel button
       actionButtons.push(
         document.getElementById(
-          "buy-button-state-synchronizer-modal-cancel-btn"
-        )
+          "buy-button-state-synchronizer-modal-cancel-btn",
+        ),
       );
       // Replace all buttons
       document
